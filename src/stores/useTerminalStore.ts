@@ -852,8 +852,8 @@ export const useTerminalStore = create<TerminalState>()(
     {
       name: 'ai-terminal',
       partialize: (state) => ({
-        // Persist provider configurations (with encrypted keys)
-        providers: state.exportEncryptedKeys ? state.providers : {},
+        // Persist provider configurations. API keys in them are already encrypted.
+        providers: state.providers,
 
         // Persist UI state for deferred loading optimization
         hasOpenedTerminal: state.hasOpenedTerminal,

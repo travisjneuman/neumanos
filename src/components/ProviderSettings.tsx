@@ -28,7 +28,7 @@ interface ProviderSettingsProps {
 
 export function ProviderSettings({ isOpen, onClose, router }: ProviderSettingsProps) {
   const {
-    // providers is unused (using router.getAllProviders() instead)
+    providers,
     encryptionPassword,
     passwordHash,
     isPasswordExpired,
@@ -52,13 +52,15 @@ export function ProviderSettings({ isOpen, onClose, router }: ProviderSettingsPr
   const providerMetadataList = PROVIDER_METADATA;
   const providerStatus = router.getProviderStatus();
 
-  // Check if password is needed
+  // Saved keys stay locked after a reload because the password is never stored, so ask for it on open
+  const hasLockedKeys =
+    (!encryptionPassword || isPasswordExpired()) &&
+    passwordHash !== null &&
+    Object.values(providers).some((provider) => provider.encryptedApiKey);
+
   useEffect(() => {
-    if (!encryptionPassword || isPasswordExpired()) {
-      // Password needed but don't show prompt automatically
-      // User will trigger it when trying to save an API key
-    }
-  }, [encryptionPassword, isPasswordExpired]);
+    if (isOpen && hasLockedKeys) setShowPasswordPrompt(true);
+  }, [isOpen, hasLockedKeys]);
 
   const handlePasswordSubmit = (password: string, hash: string, duration: 'daily' | 'weekly' | 'monthly') => {
     setEncryptionPassword(password, hash, duration);
