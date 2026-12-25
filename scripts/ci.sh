@@ -13,5 +13,4 @@ npm run build
 echo "=== Audit (production deps) ==="
 npm audit --omit=dev --audit-level=high || echo "⚠ Audit found issues (non-blocking)"
 
-echo "=== Non-browser checks passed ==="
-echo "Browser tests run only through the manual GitHub-hosted workflow."
+echo "=== Checks passed ==="

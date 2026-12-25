@@ -8,11 +8,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./config/vitest.setup.ts'],
     css: true,
-    // Exclude Playwright E2E tests - they run separately via `npx playwright test`
     exclude: [
       '**/node_modules/**',
       '**/dist/**',
-      '**/tests/e2e/**',
     ],
     coverage: {
       provider: 'v8',
@@ -24,7 +22,6 @@ export default defineConfig({
         '**/*.config.*',
         '**/mockData/',
         'src/main.tsx',
-        'tests/e2e/**',
       ],
     },
   },
