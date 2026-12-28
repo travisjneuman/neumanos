@@ -31,9 +31,15 @@ import {
   Sparkles,
   Shapes,
   ClipboardList,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 import { StoreErrorBoundary } from '../components/StoreErrorBoundary';
-import { useDocsStore } from '../stores/useDocsStore';
+import {
+  useDocsStore,
+  useDocsHydration,
+  retryDocsHydration,
+} from '../stores/useDocsStore';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import type { Doc, DocFolder, DocType } from '../types';
 import { platformDocsMeta, getPlatformDoc } from 'virtual:platform-docs';
@@ -401,14 +407,21 @@ export function Docs() {
     return grouped;
   }, []);
 
-  // Sync URL with active doc (for user docs only)
+  const { status: docsHydrationStatus, error: docsHydrationError } = useDocsHydration();
+  const isDocsHydrated = docsHydrationStatus === 'hydrated';
+
+  // Sync URL with active doc (for user docs only) once storage hydration succeeds
   useEffect(() => {
+    if (!isDocsHydrated) {
+      return;
+    }
+
     if (id && !isPlatformDocRoute) {
       setActiveDoc(id);
     } else if (!id) {
       setActiveDoc(null);
     }
-  }, [id, isPlatformDocRoute, setActiveDoc]);
+  }, [id, isPlatformDocRoute, isDocsHydrated, setActiveDoc]);
 
   // Get filtered docs based on project context
   const filteredDocs = useMemo(() => getFilteredDocs(), [docs, getFilteredDocs]);
@@ -599,6 +612,39 @@ export function Docs() {
         {/* Docs Tabs (Create, Documents, Spreadsheets, Presentations) */}
         {isDocsTab && (
           <StoreErrorBoundary storeName="docs">
+            {docsHydrationStatus === 'hydrating' ? (
+              <div className="flex items-center justify-center min-h-[400px] p-8">
+                <div className="text-center">
+                  <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-solid border-accent-primary border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" />
+                  <p className="mt-4 text-sm text-text-light-secondary dark:text-text-dark-secondary">
+                    Loading documents...
+                  </p>
+                </div>
+              </div>
+            ) : docsHydrationStatus === 'error' ? (
+              <div className="flex flex-col items-center justify-center min-h-[400px] p-8 text-center">
+                <AlertTriangle className="w-12 h-12 text-status-error mb-4" />
+                <h2 className="text-xl font-semibold text-text-light-primary dark:text-text-dark-primary mb-2">
+                  Could not load documents
+                </h2>
+                <p className="text-sm text-text-light-secondary dark:text-text-dark-secondary max-w-md mb-4">
+                  Saved documents could not be read from local storage. Editing is paused so your existing data is not overwritten.
+                </p>
+                {docsHydrationError && (
+                  <p className="text-xs text-text-light-tertiary dark:text-text-dark-tertiary bg-surface-light-alt dark:bg-surface-dark-elevated border border-border-light dark:border-border-dark rounded-lg px-3 py-2 mb-6 max-w-md break-words">
+                    {docsHydrationError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void retryDocsHydration()}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Retry loading documents
+                </button>
+              </div>
+            ) : (
             <div className="flex h-full">
               {/* Sidebar */}
               {sidebarExpanded && (
@@ -942,6 +988,7 @@ export function Docs() {
                 variant="danger"
               />
             </div>
+            )}
           </StoreErrorBoundary>
         )}
       </div>

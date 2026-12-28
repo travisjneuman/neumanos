@@ -8,10 +8,29 @@
 import { useNotesStore } from '../stores/useNotesStore';
 import { useKanbanStore } from '../stores/useKanbanStore';
 import { useCalendarStore } from '../stores/useCalendarStore';
-import { useDocsStore } from '../stores/useDocsStore';
+import {
+  getDocsHydrationState,
+  isDocsStoreHydrated,
+  useDocsStore,
+} from '../stores/useDocsStore';
 import { useTimeTrackingStore } from '../stores/useTimeTrackingStore';
 import { useSmartTemplateStore } from '../stores/useSmartTemplateStore';
+import { toast } from '../stores/useToastStore';
 import type { SmartTemplate, TemplateAction } from '../stores/useSmartTemplateStore';
+
+function ensureDocsReadyForTemplate(): void {
+  if (isDocsStoreHydrated()) {
+    return;
+  }
+
+  const { status, error } = getDocsHydrationState();
+  const message =
+    status === 'error'
+      ? `Cannot create document: saved documents failed to load (${error ?? 'storage read error'}).`
+      : 'Documents are still loading from storage. Please try again in a moment.';
+  toast.error(message);
+  throw new Error(message);
+}
 
 /**
  * Replace {{key}} placeholders with variable values
@@ -107,6 +126,7 @@ export function executeTemplateAction(
     }
 
     case 'create-doc': {
+      ensureDocsReadyForTemplate();
       const docsStore = useDocsStore.getState();
       const docType = (data.type as 'doc' | 'sheet') || 'doc';
       const docId = docsStore.createDoc(
@@ -139,6 +159,10 @@ export function executeTemplate(
   const created: string[] = [];
 
   try {
+    if (template.actions.some((action) => action.type === 'create-doc')) {
+      ensureDocsReadyForTemplate();
+    }
+
     for (const action of template.actions) {
       const result = executeTemplateAction(action, variables);
       created.push(result);
